@@ -1,3 +1,4 @@
+import { passwordAccount } from "./password-auth.js";
 import { readApiKey, studentSchool, validStudent, TimetableError } from "./neis.js";
 import { validateGoogleClaims } from "./google-claims.js";
 import { SESSION_MAX_AGE, sessionExpires } from "./session.js";
@@ -101,12 +102,28 @@ export function createAuthMiddleware({
         return json(res, 200, { ready: config.ready });
       if (url.pathname === "/api/auth/session" && method === "GET") {
         const token = cookies(req).bssm_session;
-        const renewed = config.ready && store().renew(token, sessionExpires());
+        const renewed = store().renew(token, sessionExpires());
         const user = renewed ? store().user(token) : null;
         if (user) res.setHeader("Set-Cookie", cookie("bssm_session", token, SESSION_MAX_AGE, secure));
         return json(res, 200, { user });
       }
-      if (!config.ready)
+      if (["/api/auth/register", "/api/auth/login"].includes(url.pathname)) {
+        if (method !== "POST") return fail(405, "POST 요청만 지원합니다.");
+        if (req.headers.origin !== config.origin ||
+            !req.headers["content-type"]?.startsWith("application/json")) {
+          return fail(403, "올바른 화면에서 다시 시도해 주세요.");
+        }
+        let body;
+        try { body = await readBody(req); }
+        catch { return fail(400, "입력 정보를 확인해 주세요."); }
+        const result = await passwordAccount(store(), url.pathname.endsWith("/register") ? "register" : "login", body);
+        if (result.error) return fail(result.status, result.error);
+        const token = random();
+        store().login(result.claims, token, sessionExpires(), cookies(req).bssm_session);
+        res.setHeader("Set-Cookie", cookie("bssm_session", token, SESSION_MAX_AGE, secure));
+        return json(res, 200, { user: store().user(token) });
+      }
+      if (!config.ready && ["/api/auth/google", "/api/auth/callback"].includes(url.pathname))
         return fail(503, "Google 로그인 설정이 아직 완료되지 않았습니다.");
       const jar = cookies(req);
       if (url.pathname === "/api/auth/google" && method === "GET") {

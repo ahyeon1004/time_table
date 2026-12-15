@@ -1,3 +1,4 @@
+import { passwordTables, attemptSQL } from "./password-auth.js";
 import { pushStore } from "./push-store.js";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, chmodSync } from "node:fs";
@@ -15,9 +16,20 @@ export function createAuthStore(path) {
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, profile TEXT);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS attempts (token TEXT PRIMARY KEY, state TEXT NOT NULL, nonce TEXT NOT NULL, verifier TEXT NOT NULL, expires INTEGER NOT NULL);`);
+  for (const sql of passwordTables) db.exec(sql);
   const pushes = pushStore(db);
   return {
     ...pushes,
+    passwordAttempt(username) {
+      const now = Date.now();
+      return db.prepare(attemptSQL).get(username, now + 900000, now, now).count;
+    },
+    passwordUser(username) {
+      return db.prepare("SELECT * FROM password_accounts WHERE username=?").get(username);
+    },
+    passwordRegister(username, userId, hash, salt) {
+      return Boolean(db.prepare("INSERT INTO password_accounts VALUES (?,?,?,?) ON CONFLICT(username) DO NOTHING RETURNING user_id").get(username, userId, hash, salt));
+    },
     begin(token, value) {
       db.prepare("DELETE FROM attempts WHERE expires <= ?").run(Date.now());
       db.prepare("INSERT INTO attempts VALUES (?, ?, ?, ?, ?)").run(

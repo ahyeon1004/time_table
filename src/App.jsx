@@ -6,6 +6,7 @@ import { IconContext } from "@phosphor-icons/react";
 import {
   AccountError,
   GoogleAuth,
+  PasswordAuth,
   Landing,
   Profile,
 } from "./components/Auth.jsx";
@@ -331,9 +332,9 @@ function TimetableApp({ user, onUser, onSignOut }) {
   }
   let page;
   if (!user && ["/profile", "/dashboard", "/notifications"].includes(route))
-    page = <GoogleAuth navigate={navigate} />;
+    page = <PasswordAuth navigate={navigate} onUser={onUser} />;
   else if (["/login", "/signup", "/auth"].includes(route))
-    page = <GoogleAuth navigate={navigate} />;
+    page = <PasswordAuth key={route} signup={route === "/signup"} navigate={navigate} onUser={onUser} />;
   else if (route === "/account-error")
     page = <AccountError navigate={navigate} />;
   else if (

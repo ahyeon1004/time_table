@@ -1,3 +1,4 @@
+import { passwordTables, attemptSQL } from "../server/password-auth.js";
 import { createHash } from "node:crypto";
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 export function edgeStore(db) {
@@ -20,7 +21,25 @@ export function edgeStore(db) {
           profile: row.profile ? JSON.parse(row.profile) : null,
         }
       : null;
+  let passwordReady;
+  const preparePasswords = () => passwordReady ??= (async () => {
+    for (const sql of passwordTables) await run(sql);
+  })().catch(error => { passwordReady = null; throw error; });
   return {
+    async passwordAttempt(username) {
+      await preparePasswords();
+      const now = Date.now();
+      const row = await first(attemptSQL, username, now + 900000, now, now);
+      return Number(row.count);
+    },
+    async passwordUser(username) {
+      await preparePasswords();
+      return first("SELECT * FROM password_accounts WHERE username=?", username);
+    },
+    async passwordRegister(username, userId, hash, salt) {
+      await preparePasswords();
+      return Boolean(await first("INSERT INTO password_accounts VALUES (?,?,?,?) ON CONFLICT(username) DO NOTHING RETURNING user_id", username, userId, hash, salt));
+    },
     async begin(token, value) {
       await db.batch([
         db.prepare("DELETE FROM attempts WHERE expires<=?").bind(Date.now()),

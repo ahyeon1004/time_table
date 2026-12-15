@@ -200,7 +200,7 @@ export default function Dashboard({
             <strong>
               {profile.grade}학년 {profile.classroom}반
             </strong>
-            <span>{profile.number}번 · Google 계정</span>
+            <span>{profile.number}번 · 시간표 계정</span>
           </div>
           <button
             className="icon-btn"

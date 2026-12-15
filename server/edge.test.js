@@ -219,3 +219,32 @@ test("배포 API도 DB와 보안 쿠키를 90일씩 갱신하고 만료·폐기�
   assert.equal(response.headers.get("set-cookie"), null);
   assert.equal(await store.renew("forged", Date.now() + 7776000_000), false);
 });
+
+test("Google 설정 없이 비밀번호 가입·로그인·세션·로그아웃과 요청 출처를 검증한다", async t => {
+  const {env,store} = await fixture(t);
+  delete env.GOOGLE_CLIENT_ID;
+  delete env.GOOGLE_CLIENT_SECRET;
+  const call = (path, body, cookie = "", origin = env.APP_ORIGIN) => handleAuth(new Request(env.APP_ORIGIN + "/api/auth/" + path, {
+    method: "POST", headers: {origin,"content-type":"application/json",cookie},
+    body: JSON.stringify(body),
+  }), env, store);
+  const credentials = {username:"test_user",password:"password-test-1234"};
+  assert.equal((await call("register",credentials,"","https://evil.test")).status,403);
+  const created = await call("register",credentials);
+  assert.equal(created.status,200);
+  const original = (await created.json()).user;
+  assert.ok(original.id.startsWith("local:"));
+  assert.equal((await call("register",credentials)).status,409);
+  assert.equal((await call("login",{...credentials,password:"incorrect-password"})).status,401);
+  const loggedIn = await call("login",{...credentials,username:"TEST_USER"});
+  assert.equal(loggedIn.status,200);
+  assert.equal((await loggedIn.json()).user.id,original.id);
+  const cookie=loggedIn.headers.get("set-cookie").split(";")[0];
+  const session=await handleAuth(new Request(env.APP_ORIGIN+"/api/auth/session",{headers:{cookie}}),env,store);
+  assert.equal((await session.json()).user.id,original.id);
+  assert.equal((await call("logout",{},cookie)).status,200);
+  const ended=await handleAuth(new Request(env.APP_ORIGIN+"/api/auth/session",{headers:{cookie}}),env,store);
+  assert.equal((await ended.json()).user,null);
+  for(let i=0;i<12;i++) await store.passwordAttempt("test_user");
+  assert.equal((await call("login",credentials)).status,429);
+});

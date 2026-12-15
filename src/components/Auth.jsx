@@ -18,10 +18,8 @@ export function Landing({ navigate }) {
           시간표<span>.</span>
         </h1>
         <div className="landing-actions">
-          <Button className="google-button" onClick={() => navigate("/auth")}>
-            <GoogleLogo />
-            Google로 로그인
-          </Button>
+          <Button onClick={() => navigate("/login")}>로그인</Button>
+          <Button variant="secondary" onClick={() => navigate("/signup")}>회원가입</Button>
         </div>
       </div>
       <p className="landing-school">우리 학교 주간 시간표</p>
@@ -49,6 +47,69 @@ function AuthLayout({ children, navigate, back = "/", className = "" }) {
     </main>
   );
 }
+export function PasswordAuth({ signup = false, navigate, onUser }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    setError("");
+    if (signup && password !== confirmation) {
+      setError("비밀번호가 서로 달라요.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch(signup ? "/api/auth/register" : "/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message || "다시 시도해 주세요.");
+      onUser(body.user);
+      navigate(body.user.profile ? "/dashboard" : "/profile");
+    } catch (error) {
+      setError(error.message || "서버에 연결하지 못했어요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <AuthLayout navigate={navigate}>
+      <header className="auth-heading">
+        <h1>{signup ? "회원가입" : "로그인"}</h1>
+        <p>{signup ? "아이디와 비밀번호로 시간표 계정을 만드세요." : "시간표 계정으로 로그인해 주세요."}</p>
+      </header>
+      <form className="profile-form" onSubmit={submit}>
+        <Field id="username" label="아이디" hint="영문·숫자·밑줄 4~30자">
+          <input id="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+            required minLength={4} maxLength={30} pattern="[A-Za-z0-9_]{4,30}"
+            value={username} onChange={event => setUsername(event.target.value)} disabled={busy} />
+        </Field>
+        <Field id="password" label="비밀번호" hint="10~128자">
+          <input id="password" type="password" required minLength={10} maxLength={128}
+            autoComplete={signup ? "new-password" : "current-password"}
+            value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
+        </Field>
+        {signup && <Field id="confirmation" label="비밀번호 확인">
+          <input id="confirmation" type="password" autoComplete="new-password" required maxLength={128}
+            value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={busy} />
+        </Field>}
+        {error && <p role="alert">{error}</p>}
+        <Button type="submit" disabled={busy}>{busy ? "처리 중…" : signup ? "가입하고 시작하기" : "로그인"}</Button>
+      </form>
+      <p className="auth-switch">
+        {signup ? "이미 계정이 있으신가요?" : "계정이 없으신가요?"}
+        <button disabled={busy} onClick={() => navigate(signup ? "/login" : "/signup")}>{signup ? "로그인" : "회원가입"}</button>
+      </p>
+    </AuthLayout>
+  );
+}
+
 export function GoogleAuth({ navigate }) {
   const [ready, setReady] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -202,7 +263,7 @@ export function Profile({ navigate, onComplete, profile }) {
       <header className="auth-heading">
         <span className="step-label">
           <Check size={13} weight="bold" />
-          Google 계정 확인
+          계정 확인
         </span>
         <h1>학생 정보 등록</h1>
         <p>학교와 학년·반에 맞는 시간표를 보여드려요.</p>

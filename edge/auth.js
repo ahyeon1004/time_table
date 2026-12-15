@@ -1,3 +1,4 @@
+import { passwordAccount } from "../server/password-auth.js";
 import { studentSchool, validStudent, TimetableError } from "../server/neis.js";
 import { validateGoogleClaims } from "../server/google-claims.js";
 import { SESSION_MAX_AGE, sessionExpires } from "../server/session.js";
@@ -89,13 +90,31 @@ export async function handleAuth(
     return json(200, { ready: config.ready });
   if (url.pathname === "/api/auth/session" && method === "GET") {
     const token = cookies.bssm_session;
-    const renewed = config.ready && await store.renew(token, sessionExpires());
+    const renewed = Boolean(env.DB) && await store.renew(token, sessionExpires());
     const user = renewed ? await store.user(token) : null;
     const response = json(200, { user });
     if (user) response.headers.append("Set-Cookie", cookie("bssm_session", token, SESSION_MAX_AGE, config.secure));
     return response;
   }
-  if (!config.ready)
+  if (["/api/auth/register", "/api/auth/login"].includes(url.pathname)) {
+    if (method !== "POST") return json(405, { error: { message: "POST 요청만 지원합니다." } });
+    if (request.headers.get("origin") !== config.origin ||
+        !request.headers.get("content-type")?.startsWith("application/json")) {
+      return json(403, { error: { message: "올바른 화면에서 다시 시도해 주세요." } });
+    }
+    if (!env.DB) return json(503, { error: { message: "계정 저장소를 확인해 주세요." } });
+    let body;
+    try { body = await bodyJSON(request); }
+    catch { return json(400, { error: { message: "입력 정보를 확인해 주세요." } }); }
+    const result = await passwordAccount(store, url.pathname.endsWith("/register") ? "register" : "login", body);
+    if (result.error) return json(result.status, { error: { message: result.error } });
+    const token = random();
+    await store.login(result.claims, token, sessionExpires(), cookies.bssm_session);
+    const response = json(200, { user: await store.user(token) });
+    response.headers.append("Set-Cookie", cookie("bssm_session", token, SESSION_MAX_AGE, config.secure));
+    return response;
+  }
+  if (!config.ready && ["/api/auth/google", "/api/auth/callback"].includes(url.pathname))
     return json(503, {
       error: { message: "Google 로그인 설정을 준비 중입니다." },
     });
