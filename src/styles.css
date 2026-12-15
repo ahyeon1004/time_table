@@ -2334,3 +2334,31 @@ button[disabled] {
     font-size: 10px;
   }
 }
+
+.widget-install {
+  margin-block: 20px 24px;
+  padding: 20px;
+  border: 1px solid #cfdef2;
+  border-radius: 14px;
+  background: #f5f9ff;
+}
+.widget-install > p {
+  margin-block: 12px 6px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #526782;
+}
+.widget-github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #365b8c;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.widget-install a:focus-visible {
+  outline: 3px solid #456fa7;
+  outline-offset: 4px;
+}
