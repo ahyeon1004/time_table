@@ -6,7 +6,6 @@ import {
   WarningCircle,
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   Bell,
   CalendarBlank,
   CaretDown,
@@ -15,7 +14,6 @@ import {
   Clock,
   GearSix,
   GraduationCap,
-  Info,
   MapPin,
   SignOut,
   SlidersHorizontal,
@@ -102,8 +100,6 @@ export default function Dashboard({
   onOpen,
   navigate,
   onSignOut,
-  previewTime,
-  onTogglePreview,
   timetable,
   currentLessons,
   liveStatus,
@@ -183,14 +179,6 @@ export default function Dashboard({
             </button>
           </nav>
           <InstallApp />
-          <div className="sidebar-note">
-            <span className="small-blue-dot" />
-            <p>
-              학교에서의 하루를
-              <br />
-              한눈에 확인해 보세요.
-            </p>
-          </div>
         </div>
         <div className="sidebar-profile">
           <span className="profile-avatar">
@@ -221,8 +209,7 @@ export default function Dashboard({
             </div>
             <h1>주간 시간표</h1>
             <p>
-              {profile.grade}학년 {profile.classroom}반<span />
-              매일의 수업을 가볍게 확인해요.
+              {profile.grade}학년 {profile.classroom}반
               <button
                 className="class-change"
                 onClick={() => navigate("/profile")}
@@ -240,7 +227,6 @@ export default function Dashboard({
                 : `${end.getMonth() + 1}월 `}
               {end.getDate()}일
             </strong>
-            <span className="week-source">나이스 시간표</span>
           </div>
         </header>
         <section
@@ -257,9 +243,6 @@ export default function Dashboard({
                   현재 {active.period + 1}교시
                 </span>
                 <strong>{active.subject.name}</strong>
-                <span className="current-time">
-                  {timeLabel(active.slot.start)} – {timeLabel(active.slot.end)}
-                </span>
                 <span className="live-mark">
                   <i />
                   수업 중
@@ -274,9 +257,6 @@ export default function Dashboard({
                       ? "시간표 연결 상태를 확인해 주세요"
                       : "지금은 수업 시간이 아니에요"}
                 </strong>
-                <span className="current-time">
-                  과목은 나이스 자료 · 수업 시각은 기본 설정
-                </span>
               </>
             )}
           </div>
@@ -288,13 +268,9 @@ export default function Dashboard({
           )}
         </section>
         <div className="timetable-data-controls">
-          <span role="status">
-            {timetable.status === "loading"
-              ? "시간표 불러오는 중…"
-              : timetable.status === "error"
-                ? "시간표 조회 실패"
-                : `나이스 연동 · ${timetable.rowCount}건${timetable.fetchedAt ? " · " + new Date(timetable.fetchedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 조회" : ""}`}
-          </span>
+          {["loading", "error"].includes(timetable.status) && <span role="status">
+            {timetable.status === "loading" ? "시간표 불러오는 중…" : "시간표 조회 실패"}
+          </span>}
           <button
             onClick={timetable.refresh}
             disabled={timetable.status === "loading"}
@@ -476,25 +452,6 @@ export default function Dashboard({
             ))}
           </div>
         </div>
-        <footer className="timetable-footer">
-          <p>
-            <Info size={14} />
-            과목은 나이스 공개 자료, 교사명은 사용자 제공 정보입니다. 수업
-            시각은 기본 설정입니다.
-            {Object.keys(shortSettings).some((key) =>
-              dates.some((date) => dateKey(date) === key),
-            ) && " 단축 시간은 해당 날짜의 카드에 표시됩니다."}
-          </p>
-          <button
-            className={`preview-time-button ${previewTime ? "active" : ""}`}
-            onClick={onTogglePreview}
-            disabled={timetable.status !== "ready" || !timetable.rowCount}
-          >
-            <Clock size={14} />
-            {previewTime ? "현재 교시 미리보기 종료" : "현재 교시 미리보기"}
-            <ArrowUpRight size={13} />
-          </button>
-        </footer>
       </main>
     </div>
   );

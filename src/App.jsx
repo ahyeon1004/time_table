@@ -116,10 +116,7 @@ function TimetableApp({ user, onUser, onSignOut }) {
   });
   const [week, setWeek] = useState(() => mondayOf(new Date(), true));
   const [clock, setClock] = useState(() => new Date());
-  const [previewTime, setPreviewTime] = useState(false);
-  const [previewDate, setPreviewDate] = useState(null);
-  const previousWeek = useRef(null);
-  const now = previewTime && previewDate ? previewDate : clock;
+  const now = clock;
   const dataEnabled =
     Boolean(user && profile) &&
     ["/dashboard", "/notifications"].includes(route);
@@ -239,7 +236,6 @@ function TimetableApp({ user, onUser, onSignOut }) {
     if (
       !profile ||
       live.status !== "ready" ||
-      previewTime ||
       !preferences.screen ||
       !["/dashboard", "/notifications"].includes(route)
     )
@@ -274,7 +270,6 @@ function TimetableApp({ user, onUser, onSignOut }) {
     shortSettings,
     movements,
     preferences,
-    previewTime,
     showToast,
     playSound,
   ]);
@@ -302,34 +297,6 @@ function TimetableApp({ user, onUser, onSignOut }) {
     setModal(null);
     showToast("이동 수업 설정을 저장했어요.");
   }
-  function togglePreview() {
-    if (previewTime) {
-      setWeek(previousWeek.current ?? mondayOf(new Date(), true));
-      setPreviewTime(false);
-    } else {
-      const entry = Object.entries(timetable.byDate)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .find(([, lessons]) => lessons.some(Boolean));
-      if (!entry) {
-        showToast("먼저 등록된 학교 시간표를 불러와 주세요.");
-        return;
-      }
-      const [date, lessons] = entry;
-      const period = lessons[2] ? 2 : lessons.findIndex(Boolean);
-      const slot = createSchedule(
-        shortSettings[date],
-        Math.max(7, lessons.length),
-      ).periods[period];
-      const target = parseDate(date);
-      target.setHours(Math.floor(slot.start / 60), (slot.start % 60) + 1, 0, 0);
-      previousWeek.current = week;
-      setPreviewDate(target);
-      setPreviewTime(true);
-      showToast(
-        `${target.getMonth() + 1}월 ${target.getDate()}일 ${target.getHours()}:${String(target.getMinutes()).padStart(2, "0")} 기준으로 미리 봅니다.`,
-      );
-    }
-  }
   let page;
   if (!user && ["/profile", "/dashboard", "/notifications"].includes(route))
     page = <PasswordAuth navigate={navigate} onUser={onUser} />;
@@ -356,7 +323,6 @@ function TimetableApp({ user, onUser, onSignOut }) {
             throw new Error(body.error?.message || "저장하지 못했습니다.");
           onUser(body.user);
           setProfile(body.user.profile);
-          setPreviewTime(false);
           navigate("/dashboard");
           showToast("나의 시간표가 준비됐어요.");
         }}
@@ -384,8 +350,6 @@ function TimetableApp({ user, onUser, onSignOut }) {
             showToast("로그아웃하지 못했습니다. 다시 시도해 주세요.");
           }
         }}
-        previewTime={previewTime}
-        onTogglePreview={togglePreview}
       />
     );
   else if (route === "/notifications")

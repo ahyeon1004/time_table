@@ -360,7 +360,6 @@ export function Notifications({
         <header className="settings-heading">
           <span className="section-eyebrow">나의 알림</span>
           <h1>알림 설정</h1>
-          <p>다음 수업과 이동 교실을 놓치지 않도록.</p>
         </header>
         <WidgetLink />
         <div className="notification-controls">
@@ -390,9 +389,6 @@ export function Notifications({
               <i />
             </span>
           </Button>
-          <p className="notification-permission-help">
-            이 페이지가 열려 있는 동안 알림을 받을 수 있어요.
-          </p>
         </div>
         <section
           className="notification-controls device-notification-controls"
@@ -449,11 +445,6 @@ export function Notifications({
               {push.message}
             </p>
           )}
-          <p className="notification-permission-help">
-            알림 소리와 배너 표시는 맥 시스템 설정을 따릅니다. 로그아웃하면 이
-            기기의 알림이 중단되며, 로그인은 접속할 때마다 90일씩 자동 연장됩니다. 서버가 실행
-            중이어야 알림이 발송됩니다.
-          </p>
         </section>
         <section className="notification-examples">
           <div className="section-title">
